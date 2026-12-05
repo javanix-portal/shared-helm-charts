@@ -1,0 +1,48 @@
+# Publishing the shared charts
+
+Every chart in `charts/` is published to `oci://ghcr.io/javanix-portal/charts/<chart>` by `.github/workflows/publish.yml`.
+
+## Versioning: one source of truth
+
+`version` in `charts/<chart>/Chart.yaml` is the only place a chart version is defined. No git tags to keep in step, no version in
+the workflow.
+
+- **Release:** `scripts/release.sh portal-lib <major|minor|patch>` (infrastructure repository, [release runbook](https://github.com/davydov-vyacheslav/javanix-infrastructure/blob/main/docs/runbooks/release.md)),
+  or by hand: bump `version`, add the CHANGELOG entry, merge to `main`. The workflow runs on changes under `charts/`, finds the
+  versions that are not in the registry and pushes them. A version that is already published is skipped (a notice says so), so a
+  change without a bump is never released by accident.
+- **Consumers** pin the version they use in their own `Chart.yaml` dependency, exactly (a choice, not a copy); their CI runs
+  `helm dependency build`, which fails if the pin does not match.
+- Docs say "the version in `Chart.yaml`"; do not write the number into prose.
+
+## One-time setup (after the move of 2026-12-05)
+
+1. Push `main`; the first run of `publish` pushes `portal-lib` 0.3.1 (or run it from the Actions tab: `workflow_dispatch`).
+2. GitHub, the organization `javanix-portal`, Packages, `charts/portal-lib`, Package settings: **visibility Public** (a new package
+   is private by default and every consumer and CI run would need a token). Connect the package to the repository.
+3. Check from a clean shell, without login:
+   `helm pull oci://ghcr.io/javanix-portal/charts/portal-lib --version 0.3.1`.
+4. Switch the apps (`service-idp`, `service-skills`, `service-pinmap`, `service-rwx`): in `deploy/chart/Chart.yaml` set the
+   dependency to `version: 0.3.1` and `repository: oci://ghcr.io/javanix-portal/charts`, run `helm dependency update deploy/chart`,
+   commit `Chart.yaml` and `Chart.lock`, then their static chart check and `local/redeploy.sh <app>`. The old chart stays
+   readable at `oci://ghcr.io/davydov-vyacheslav/charts/portal-lib` (0.3.0 and earlier), so unconverted apps keep building.
+
+## Upgrading a chart (a new version)
+
+The registry copy must exist before an OCI consumer can build.
+
+1. Change the templates; update the chart README, the header comment of the touched template and CHANGELOG.md. Prefer additive
+   changes (a new optional value) so existing apps render unchanged: patch for those and fixes, minor for new behaviour; a
+   breaking change needs a minor bump while the version is 0.x and a note in every consumer's PR.
+2. Bump `version` in `Chart.yaml`, merge to `main`. Check: `helm pull oci://ghcr.io/javanix-portal/charts/<chart> --version <version>`.
+3. Every app: change the pin in its `Chart.yaml`, `helm dependency update <chart>`, commit `Chart.lock` (it fails with "not found"
+   until step 2 has run), look at the diff of the rendered manifests (`helm template`), then roll out through the app's own deploy
+   (locally `local/redeploy.sh <app>` in the infrastructure repository). A library change alters the rendered objects, for example a
+   NetworkPolicy change is visible only there.
+
+Pins are never ranges: an app moves to a new chart version only by a commit of its own.
+
+## Co-development without publishing
+
+In an app chart, point the dependency at the sibling checkout while you work (never commit it):
+`repository: file://../../../shared-helm-charts/charts/portal-lib` (relative to `deploy/chart`), then `helm dependency update`.

@@ -1,0 +1,19 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repository
+
+`shared-helm-charts`: the Helm charts shared by the portal's repositories, one folder per chart under `charts/`. Today one chart, `portal-lib` (a library chart, renders nothing on its own). Moved out of the `infrastructure` repository (`charts/portal-lib`, history kept) on 2026-12-05. The platform chart `charts/postgres` stayed there.
+
+- Versioning: `version` in the chart's `Chart.yaml` is the only version (no git tags, never written into prose). A change reaches the apps only with a bump. `publish.yml` pushes every chart whose version is not yet in `oci://ghcr.io/javanix-portal/charts` (public package; make it public once after the first publish). Release: `scripts/release.sh portal-lib <major|minor|patch>` in the infrastructure repository (sibling checkout `../infrastructure`), or bump by hand and merge. Keep `charts/<chart>/CHANGELOG.md` and README in step with a change.
+- Prefer additive changes (new optional value) so existing apps render unchanged; a breaking change needs a minor bump while 0.x. Check the rendered diff of every consumer (`service-idp`, `service-skills`, `service-pinmap`, `service-rwx`, `deploy/chart`) before they pin a new version; consumers pin exactly and run `helm dependency update`.
+- Nothing is published at the new location until the first merge to main with `publish.yml` in place (0.3.1); the apps still pin 0.3.0 from `oci://ghcr.io/davydov-vyacheslav/charts`.
+- `docs/publishing.md`: setup and upgrade order.
+
+## Commands
+
+```bash
+helm lint charts/portal-lib
+helm package charts/portal-lib --destination dist   # the same as the workflow, without the push
+```

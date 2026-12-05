@@ -1,55 +1,41 @@
-# portal-lib
+# shared-helm-charts
 
-Library chart (renders nothing on its own). An application chart depends on it and calls three templates:
+Helm charts shared by the portal's repositories, one folder per chart in `charts/`, published to GHCR as OCI charts
+(`oci://ghcr.io/javanix-portal/charts/<chart>`, public, no login to pull). Moved out of the `infrastructure` repository on
+2026-12-05 (history kept).
+
+| Chart | Type | Purpose |
+|---|---|---|
+| [`portal-lib`](charts/portal-lib/README.md) | library | the building blocks of every app chart: hardened Deployment, Service, Ingress, NetworkPolicy, Spring config and secret mounting. Changelog: [CHANGELOG.md](charts/portal-lib/CHANGELOG.md) |
+
+The CloudNativePG cluster chart (`charts/postgres`) is part of the platform and stays in the infrastructure repository. A chart
+that several repositories use belongs here; a chart of one app belongs in that app's repository (`deploy/chart`).
+
+## Versioning and release
+
+`version` in a chart's `Chart.yaml` is the only place its version lives (no git tags). To release a change: update the templates,
+the chart README and CHANGELOG.md, bump `version`, merge to `main`; the workflow `publish` pushes every chart whose version is not
+in the registry yet. `scripts/release.sh portal-lib <major|minor|patch>` in the infrastructure repository bumps the version and
+pushes the commit. Details, setup and the upgrade order: [docs/publishing.md](docs/publishing.md).
+
+## Use
 
 ```yaml
-# Chart.yaml of the app
+# Chart.yaml of an app
 dependencies:
   - name: portal-lib
-    version: 0.3.0
-    repository: oci://ghcr.io/davydov-vyacheslav/charts   # file://../../charts/portal-lib inside this repo
+    version: 0.3.1          # pin exactly, never a range
+    repository: oci://ghcr.io/javanix-portal/charts
 ```
 
-```yaml
-# templates/workload.yaml of the app
-{{ include "portal-lib.deployment" (dict "context" . "env" (include "myapp.env" .)) }}
----
-{{ include "portal-lib.service" . }}
----
-{{ include "portal-lib.ingress" . }}
-```
+Then `helm dependency update <chart>` and commit `Chart.lock`. The apps today: `service-idp`, `service-skills`, `service-pinmap`,
+`service-rwx`.
 
-`portal-lib.deployment` takes a dict: `context` (required, the root `.`) and optional YAML fragments `env` (list of
-EnvVar), `volumes`, `volumeMounts`, plus `podAnnotations` (a map, e.g. a config checksum). Names: the release name is
-the name of every object; the container is named after the chart.
+## Add a chart
 
-## Values the app provides
+Create `charts/<name>/` with its own `Chart.yaml`, README and CHANGELOG.md. CI lints it and the publish workflow picks it up
+without any change to the workflows.
 
-| Key | Default | Meaning |
-|---|---|---|
-| `image.repository`, `image.tag`, `image.pullPolicy` | tag: `Chart.appVersion`, `IfNotPresent` | |
-| `replicaCount` | `1` | |
-| `containerPort` | `8080` | the container's HTTP port |
-| `probes.path` | required | HTTP path for the three probes |
-| `probes.port` | `http` | port name or number the probes use (e.g. a management port) |
-| `probes.startup` / `.readiness` / `.liveness` | see `_deployment.tpl` | overrides merged over the defaults (`periodSeconds`, `failureThreshold`, ...); each may set its own `path` |
-| `strategy` | library default (RollingUpdate) | the Deployment `strategy`, e.g. `{type: Recreate}` |
-| `extraPorts` | none | list of `{name, port, internal}`: container ports, and Service ports unless `internal: true` |
-| `resources` | none | |
-| `runAsUser` | `10001` | the image must run as this numeric user |
-| `tmpSize` | `64Mi` | size of the `emptyDir` on `/tmp` (the root filesystem is read-only) |
-| `shutdownDelaySeconds` | `5` | `preStop` sleep, so the ingress stops routing to a terminating pod first |
-| `service.port` | `80` | |
-| `ingress.enabled`, `.host`, `.className`, `.annotations`, `.tls.enabled`, `.tls.secretName`, `.tls.clusterIssuer` | disabled | `clusterIssuer` adds the cert-manager annotation |
+## License
 
-Two more templates:
-
-- `portal-lib.networkpolicy` (root context): renders when `networkPolicy.enabled`. Ingress only: the ingress controller's namespace (`networkPolicy.ingressControllerNamespaceLabels`, default kube-system) reaches the app port; `networkPolicy.appClientsNamespaceLabels`, if set, also reaches the app port (other apps calling this one in-cluster, e.g. the IdP's token endpoint); `networkPolicy.monitoringNamespaceLabels`, if set, reaches the `extraPorts`. Extra ports are never open to the ingress controller.
-- Spring convention (`_spring.tpl`): `portal-lib.springEnv` (the pointer to `/config`), `portal-lib.springVolumeMounts` (`/config`, `/secrets`) and `portal-lib.springVolumes`, which projects Secret keys as files named after the Spring property, for `configtree:`. See the header of `_spring.tpl` for the argument shape; authServer is the example.
-- Standard app wrappers (`_spring.tpl`), for apps with a database and an OIDC client of the portal IdP (skills, rwx):
-  - `portal-lib.springAppEnv` (root context): `springEnv` plus `MANAGEMENT_SERVER_PORT` (from the `extraPorts` entry named `management`) and, only when `javaOpts` is set, `JAVA_TOOL_OPTIONS` (empty keeps the image's flags).
-  - `portal-lib.springAppVolumes` (`dict "context" . "prefix" "<app>"`): `springVolumes` with the database Secret (`database.existingSecret`: `username`, `password` as `spring.datasource.*`) and the IdP client Secret (`auth.idp.existingSecret`: `client-secret` as `<prefix>.auth.idp.client-secret`).
-  - Call sites: `"env" (include "portal-lib.springAppEnv" .)` and `"volumes" (include "portal-lib.springAppVolumes" (dict "context" . "prefix" "skills"))`.
-
-Every pod gets: non-root, read-only root filesystem, no capabilities, `RuntimeDefault` seccomp, no service account
-token.
+GNU Affero General Public License v3.0 or later, see [LICENSE](LICENSE).

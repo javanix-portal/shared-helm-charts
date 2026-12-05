@@ -1,0 +1,22 @@
+name: ci
+
+# Lints every chart in charts/ on each pull request and push. A library chart renders nothing on its own, so the real proof is
+# the CI of the apps that depend on it (service-idp, service-skills, service-pinmap, service-rwx): look at their rendered diff
+# before they pin a new version (docs/publishing.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.2
+      - run: for c in charts/*/; do helm lint "$c"; done

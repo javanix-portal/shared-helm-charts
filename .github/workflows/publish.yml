@@ -1,0 +1,45 @@
+name: publish
+
+# Publishes every chart in charts/ to oci://ghcr.io/<owner>/charts whose `version` in its Chart.yaml is not in the registry yet.
+# That file is the only place a chart's version lives: no git tag, no second copy. To release a change, bump `version` there and
+# merge to main (scripts/release.sh portal-lib <major|minor|patch> in the infrastructure repository does that). A change without
+# a bump publishes nothing. Several charts in one repository work the same way: each is checked on its own.
+on:
+  push:
+    branches: [main]
+    paths: ['charts/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.2
+      - name: Lint and publish the charts whose version is new
+        env:
+          OWNER: ${{ github.repository_owner }}
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ref="oci://ghcr.io/$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')/charts"
+          echo "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
+          for dir in charts/*/; do
+            dir=${dir%/}
+            [ -f "$dir/Chart.yaml" ] || continue
+            name=$(sed -n 's/^name: *//p' "$dir/Chart.yaml" | head -1)
+            version=$(sed -n 's/^version: *//p' "$dir/Chart.yaml" | head -1)
+            helm lint "$dir"
+            if helm pull "$ref/$name" --version "$version" --destination "$RUNNER_TEMP" >/dev/null 2>&1; then
+              echo "::notice::$name $version is already published; bump version in $dir/Chart.yaml to release a change"
+              continue
+            fi
+            helm package "$dir" --destination dist
+            helm push "dist/$name-$version.tgz" "$ref"
+          done
