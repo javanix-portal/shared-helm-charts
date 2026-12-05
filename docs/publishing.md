@@ -24,7 +24,7 @@ the workflow.
    `helm pull oci://ghcr.io/javanix-portal/charts/portal-lib --version 0.3.1`.
 4. The apps (`service-idp`, `service-skills`, `service-pinmap`, `service-rwx`) were switched on 2026-12-05: in `deploy/chart/Chart.yaml` set the
    dependency to `version: 0.3.1` and `repository: oci://ghcr.io/javanix-portal/charts`, run `helm dependency update deploy/chart`,
-   commit `Chart.yaml` and `Chart.lock`, then their static chart check and `local/redeploy.sh <app>`. The old chart stays
+   commit `Chart.yaml` and `Chart.lock`, then their static chart check and `scripts/local/redeploy.sh <app>`. The old chart stays
    readable at `oci://ghcr.io/davydov-vyacheslav/charts/portal-lib` (0.3.0 and earlier), so unconverted apps keep building.
 
 ## Upgrading a chart (a new version)
@@ -37,7 +37,7 @@ The registry copy must exist before an OCI consumer can build.
 2. Bump `version` in `Chart.yaml`, merge to `main`. Check: `helm pull oci://ghcr.io/javanix-portal/charts/<chart> --version <version>`.
 3. Every app: change the pin in its `Chart.yaml`, `helm dependency update <chart>`, commit `Chart.lock` (it fails with "not found"
    until step 2 has run), look at the diff of the rendered manifests (`helm template`), then roll out through the app's own deploy
-   (locally `local/redeploy.sh <app>` in the infrastructure repository). A library change alters the rendered objects, for example a
+   (locally `scripts/local/redeploy.sh <app>` in the infrastructure repository). A library change alters the rendered objects, for example a
    NetworkPolicy change is visible only there.
 
 Pins are never ranges: an app moves to a new chart version only by a commit of its own.
