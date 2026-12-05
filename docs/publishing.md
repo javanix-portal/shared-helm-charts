@@ -22,7 +22,7 @@ the workflow.
    is private by default and every consumer and CI run would need a token). Connect the package to the repository.
 3. Check from a clean shell, without login:
    `helm pull oci://ghcr.io/javanix-portal/charts/portal-lib --version 0.3.1`.
-4. Switch the apps (`service-idp`, `service-skills`, `service-pinmap`, `service-rwx`): in `deploy/chart/Chart.yaml` set the
+4. The apps (`service-idp`, `service-skills`, `service-pinmap`, `service-rwx`) were switched on 2026-12-05: in `deploy/chart/Chart.yaml` set the
    dependency to `version: 0.3.1` and `repository: oci://ghcr.io/javanix-portal/charts`, run `helm dependency update deploy/chart`,
    commit `Chart.yaml` and `Chart.lock`, then their static chart check and `local/redeploy.sh <app>`. The old chart stays
    readable at `oci://ghcr.io/davydov-vyacheslav/charts/portal-lib` (0.3.0 and earlier), so unconverted apps keep building.
