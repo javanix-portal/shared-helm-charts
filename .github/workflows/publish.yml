@@ -3,7 +3,7 @@ name: publish
 # Publishes every chart in charts/ to oci://ghcr.io/<owner>/charts whose `version` in its Chart.yaml is not in the registry yet.
 # That file is the only place a chart's version lives: no git tag, no second copy. To release a change, bump `version` there and
 # merge to main (scripts/release.sh portal-lib <major|minor|patch> in the infrastructure repository does that). A change without
-# a bump publishes nothing. Several charts in one repository work the same way: each is checked on its own.
+# a bump publishes nothing; a new version needs an entry in the chart's CHANGELOG.md and gets a GitHub Release. Several charts in one repository work the same way: each is checked on its own.
 on:
   push:
     branches: [main]
@@ -17,12 +17,23 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # the charts published by this run, for the GitHub Releases: [{"name": "portal-lib", "version": "0.3.2"}]
+    outputs:
+      released: ${{ steps.publish.outputs.released }}
     steps:
       - uses: actions/checkout@v7
+      # the changelog rule of the portal's releases (scripts/ci/changelog.sh of the infrastructure repository)
+      - uses: actions/checkout@v7
+        with:
+          repository: javanix-portal/infrastructure
+          path: .portal-ci
+          sparse-checkout: scripts/ci
+          persist-credentials: false
       - uses: azure/setup-helm@v5
         with:
           version: v4.3.2
       - name: Lint and publish the charts whose version is new
+        id: publish
         env:
           OWNER: ${{ github.repository_owner }}
           ACTOR: ${{ github.actor }}
@@ -30,6 +41,7 @@ jobs:
         run: |
           ref="oci://ghcr.io/$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')/charts"
           echo "$TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
+          released=""
           for dir in charts/*/; do
             dir=${dir%/}
             [ -f "$dir/Chart.yaml" ] || continue
@@ -40,6 +52,25 @@ jobs:
               echo "::notice::$name $version is already published; bump version in $dir/Chart.yaml to release a change"
               continue
             fi
+            # no publishing without an entry for the version in the chart's CHANGELOG.md
+            sh .portal-ci/scripts/ci/changelog.sh check "$version" "$dir/CHANGELOG.md"
             helm package "$dir" --destination dist
             helm push "dist/$name-$version.tgz" "$ref"
+            released="$released{\"name\":\"$name\",\"version\":\"$version\"},"
           done
+          echo "released=[${released%,}]" >> "$GITHUB_OUTPUT"
+
+  # a GitHub Release <chart>-v<version> (the tag is created on the merged commit), the text from charts/<chart>/CHANGELOG.md
+  github-release:
+    needs: [publish]
+    if: ${{ needs.publish.outputs.released != '[]' }}
+    strategy:
+      matrix:
+        chart: ${{ fromJSON(needs.publish.outputs.released) }}
+    permissions:
+      contents: write
+    uses: javanix-portal/infrastructure/.github/workflows/github-release.yml@main
+    with:
+      tag: ${{ matrix.chart.name }}-v${{ matrix.chart.version }}
+      changelog: 'charts/{module}/CHANGELOG.md'
+      target: ${{ github.sha }}
