@@ -22,10 +22,11 @@ jobs:
       released: ${{ steps.publish.outputs.released }}
     steps:
       - uses: actions/checkout@v7
-      # the changelog rule of the portal's releases (scripts/ci/changelog.sh of the infrastructure repository)
+      # the changelog rule of the portal's releases (scripts/ci/changelog.sh of the internal-ci repository)
       - uses: actions/checkout@v7
         with:
-          repository: javanix-portal/infrastructure
+          repository: javanix-portal/internal-ci
+          ref: v1
           path: .portal-ci
           sparse-checkout: scripts/ci
           persist-credentials: false
@@ -69,8 +70,26 @@ jobs:
         chart: ${{ fromJSON(needs.publish.outputs.released) }}
     permissions:
       contents: write
-    uses: javanix-portal/infrastructure/.github/workflows/github-release.yml@main
+    uses: javanix-portal/internal-ci/.github/workflows/github-release.yml@v1
     with:
       tag: ${{ matrix.chart.name }}-v${{ matrix.chart.version }}
       changelog: 'charts/{module}/CHANGELOG.md'
       target: ${{ github.sha }}
+
+  # the example in README.md shows the version just published (a pull request, never a push to main)
+  readme-version:
+    needs: [publish]
+    if: ${{ needs.publish.outputs.released != '[]' }}
+    strategy:
+      matrix:
+        chart: ${{ fromJSON(needs.publish.outputs.released) }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: javanix-portal/internal-ci/.github/workflows/readme-version.yml@v1
+    with:
+      name: ${{ matrix.chart.name }}
+      version: ${{ matrix.chart.version }}
+      # the sample Chart.yaml dependency of the README (portal-lib is the only chart that has one: with a second chart
+      # the matrix would rewrite it with that chart's version, so give the example its own marker then)
+      prefix: '    version: '

@@ -16,7 +16,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: javanix-portal/internal-ci
+          ref: v1
+          path: .portal-ci
+          sparse-checkout: scripts/ci
+          persist-credentials: false
       - uses: azure/setup-helm@v5
         with:
           version: v4.3.2
       - run: for c in charts/*/; do helm lint "$c"; done
+      # a warning, not a failure: after a release the pull request of the readme-version workflow fixes it
+      - name: The README example shows the current version of portal-lib
+        run: |
+          version=$(sed -n 's/^version: *//p' charts/portal-lib/Chart.yaml | head -1)
+          sh .portal-ci/scripts/ci/sync-readme-version.sh check README.md '    version: ' "$version"
