@@ -1,0 +1,20 @@
+{
+  "components": {
+    "portal-lib": {
+      "tag-prefix": "portal-lib-v",
+      "changelog": "charts/portal-lib/CHANGELOG.md",
+      "version-files": [
+        {
+          "file": "charts/portal-lib/Chart.yaml",
+          "prefix": "version: "
+        }
+      ],
+      "readme-examples": [
+        {
+          "file": "README.md",
+          "prefix": "    version: "
+        }
+      ]
+    }
+  }
+}

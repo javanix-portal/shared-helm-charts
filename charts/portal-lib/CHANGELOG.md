@@ -1,8 +1,11 @@
 # Changelog of portal-lib
 
-The version is `version` in `Chart.yaml` and nothing else (no git tags); a change reaches the apps only with a bump.
+The version is `version` in `Chart.yaml`, changed only by the pull request of the Release button (`.github/workflows/release.yml`), which turns
+`## [Unreleased]` below into the entry of the new version; a change reaches the apps only with a release. Write the notes of a change under Unreleased.
 Published as `oci://ghcr.io/javanix-portal/charts/portal-lib` (from 0.3.1; 0.1.0 to 0.3.0 were published from the infrastructure
 repository as `oci://ghcr.io/davydov-vyacheslav/charts/portal-lib`). Newest first.
+
+## [Unreleased]
 
 ## 0.3.1 (2026-12-05)
 

@@ -1,0 +1,37 @@
+name: release
+
+# The Release button: Actions > release > Run workflow, pick the component and the bump (or give a version). It opens the pull
+# request that changes everything a release changes (the changelog entry from `## [Unreleased]`, `version` in Chart.yaml, the
+# example in README.md; see .github/release.json). Merging it releases: publish.yml publishes the chart on the merge and creates
+# the tag portal-lib-vX.Y.Z and the GitHub Release. Nobody edits the version by hand and nobody pushes a tag.
+# Needs the secret RELEASE_TOKEN (docs/publishing.md).
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: the chart to release
+        type: choice
+        options: [portal-lib]
+        required: true
+      bump:
+        description: the kind of release (ignored when a version is given)
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      version:
+        description: optional exact version X.Y.Z instead of the bump
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    uses: javanix-portal/internal-ci/.github/workflows/release-prepare.yml@v1
+    with:
+      component: ${{ inputs.component }}
+      bump: ${{ inputs.bump }}
+      version: ${{ inputs.version }}
+    secrets:
+      token: ${{ secrets.RELEASE_TOKEN }}

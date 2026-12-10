@@ -13,10 +13,10 @@ that several repositories use belongs here; a chart of one app belongs in that a
 
 ## Versioning and release
 
-`version` in a chart's `Chart.yaml` is the only place its version lives (no git tags). To release a change: update the templates,
-the chart README and CHANGELOG.md, bump `version`, merge to `main`; the workflow `publish` pushes every chart whose version is not
-in the registry yet. `scripts/release.sh portal-lib <major|minor|patch>` in the infrastructure repository bumps the version and
-pushes the commit. Details, setup and the upgrade order: [docs/publishing.md](docs/publishing.md).
+`version` in a chart's `Chart.yaml` is the only place its version lives, and the Release button changes it, not you. Write the notes
+of a change under `## [Unreleased]` of the chart's CHANGELOG.md; to release, run Actions > `release` (the chart and `patch`/`minor`/`major`):
+it opens a pull request that sets `version`, turns Unreleased into the entry and updates the example below. Merging it releases: the
+workflow `publish` pushes the chart whose version is not in the registry yet and creates the tag and the GitHub Release. Details, setup and the upgrade order: [docs/publishing.md](docs/publishing.md).
 
 ## Use
 

@@ -1,16 +1,21 @@
 # Publishing the shared charts
 
-Every chart in `charts/` is published to `oci://ghcr.io/javanix-portal/charts/<chart>` by `.github/workflows/publish.yml`.
+Every chart in `charts/` is published to `oci://ghcr.io/javanix-portal/charts/<chart>` by `.github/workflows/publish.yml` on the merge of a release pull request.
 
 ## Versioning: one source of truth
 
-`version` in `charts/<chart>/Chart.yaml` is the only place a chart version is defined. No git tags to keep in step, no version in
-the workflow.
+`version` in `charts/<chart>/Chart.yaml` is the only place a chart version is defined, and nobody edits it by hand: the Release button does.
+No tag is pushed by hand either: the tag `<chart>-vX.Y.Z` and the GitHub Release are made on the merged commit.
 
-- **Release:** `scripts/release.sh portal-lib <major|minor|patch>` (infrastructure repository, [release runbook](https://github.com/davydov-vyacheslav/javanix-infrastructure/blob/main/docs/runbooks/release.md)),
-  or by hand: bump `version`, add the CHANGELOG entry, merge to `main`. The workflow runs on changes under `charts/`, finds the
-  versions that are not in the registry and pushes them. A version that is already published is skipped (a notice says so), so a
-  change without a bump is never released by accident.
+- **Notes:** write the notes of each change under `## [Unreleased]` in `charts/<chart>/CHANGELOG.md`.
+- **Release:** Actions > `release` > Run workflow, choose the chart and `patch`/`minor`/`major` (or an exact version). It opens the pull
+  request `release/<chart>-<version>`: `version` in `Chart.yaml`, the CHANGELOG entry from Unreleased and the example in `README.md`
+  (`.github/release.json` lists the files). Merge it: `publish.yml` finds the versions that are not in the registry, pushes them and
+  creates the tag and the GitHub Release. A version that is already published is skipped (a notice says so), so a change without a
+  release is never published by accident.
+- **Setup once:** the secret `RELEASE_TOKEN` (Settings > Secrets and variables > Actions): a fine-grained token with Contents and Pull
+  requests write on this repository, so that the CI checks run on the release pull request. Guide:
+  [internal-ci/docs/release.md](https://github.com/javanix-portal/internal-ci/blob/main/docs/release.md).
 - **Consumers** pin the version they use in their own `Chart.yaml` dependency, exactly (a choice, not a copy); their CI runs
   `helm dependency build`, which fails if the pin does not match.
 - Docs say "the version in `Chart.yaml`"; do not write the number into prose.
