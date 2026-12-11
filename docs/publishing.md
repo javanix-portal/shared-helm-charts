@@ -13,9 +13,8 @@ No tag is pushed by hand either: the tag `<chart>-vX.Y.Z` and the GitHub Release
   (`.github/release.json` lists the files). Merge it: `publish.yml` finds the versions that are not in the registry, pushes them and
   creates the tag and the GitHub Release. A version that is already published is skipped (a notice says so), so a change without a
   release is never published by accident.
-- **Setup once:** the secret `RELEASE_TOKEN` (Settings > Secrets and variables > Actions): a fine-grained token with Contents and Pull
-  requests write on this repository, so that the CI checks run on the release pull request. Guide:
-  [internal-ci/docs/release.md](https://github.com/javanix-portal/internal-ci/blob/main/docs/release.md).
+- **Setup:** nothing per repository: the organization's release GitHub App makes the pull request (so that the CI checks run on it).
+  How it is created and what to do if it fails: [internal-ci/docs/release.md](https://github.com/javanix-portal/internal-ci/blob/main/docs/release.md).
 - **Consumers** pin the version they use in their own `Chart.yaml` dependency, exactly (a choice, not a copy); their CI runs
   `helm dependency build`, which fails if the pin does not match.
 - Docs say "the version in `Chart.yaml`"; do not write the number into prose.

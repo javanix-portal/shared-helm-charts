@@ -4,7 +4,7 @@ name: release
 # request that changes everything a release changes (the changelog entry from `## [Unreleased]`, `version` in Chart.yaml, the
 # example in README.md; see .github/release.json). Merging it releases: publish.yml publishes the chart on the merge and creates
 # the tag portal-lib-vX.Y.Z and the GitHub Release. Nobody edits the version by hand and nobody pushes a tag.
-# Needs the secret RELEASE_TOKEN (docs/publishing.md).
+# Needs the release GitHub App of the organization (internal-ci/docs/release.md).
 on:
   workflow_dispatch:
     inputs:
@@ -33,5 +33,6 @@ jobs:
       component: ${{ inputs.component }}
       bump: ${{ inputs.bump }}
       version: ${{ inputs.version }}
+      app-id: ${{ vars.RELEASE_APP_ID }}
     secrets:
-      token: ${{ secrets.RELEASE_TOKEN }}
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
