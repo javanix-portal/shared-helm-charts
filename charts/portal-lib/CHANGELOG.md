@@ -7,6 +7,10 @@ repository as `oci://ghcr.io/davydov-vyacheslav/charts/portal-lib`). Newest firs
 
 ## [Unreleased]
 
+## [0.3.2] (2026-12-11)
+
+- No changes were recorded for this release.
+
 ## 0.3.1 (2026-12-05)
 
 - Repository move: the chart now lives in `shared-helm-charts` (`charts/portal-lib`, history kept) and is published to
