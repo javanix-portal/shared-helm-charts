@@ -85,6 +85,7 @@ jobs:
         chart: ${{ fromJSON(needs.publish.outputs.released) }}
     permissions:
       contents: read
+      packages: read
     uses: javanix-portal/internal-ci/.github/workflows/bump-consumers.yml@v1
     with:
       component: ${{ matrix.chart.name }}
