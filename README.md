@@ -24,7 +24,7 @@ workflow `publish` pushes the chart whose version is not in the registry yet and
 # Chart.yaml of an app
 dependencies:
   - name: portal-lib
-    version: 0.3.4          # pin exactly, never a range
+    version: 0.3.5          # pin exactly, never a range
     repository: oci://ghcr.io/javanix-portal/charts
 ```
 
