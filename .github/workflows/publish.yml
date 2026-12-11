@@ -75,3 +75,20 @@ jobs:
       tag: ${{ matrix.chart.name }}-v${{ matrix.chart.version }}
       changelog: 'charts/{module}/CHANGELOG.md'
       target: ${{ github.sha }}
+
+  # a pull request in every app chart that depends on a chart published by this run (internal-ci/config/consumers.json)
+  bump-consumers:
+    needs: [publish]
+    if: ${{ needs.publish.outputs.released != '[]' }}
+    strategy:
+      matrix:
+        chart: ${{ fromJSON(needs.publish.outputs.released) }}
+    permissions:
+      contents: read
+    uses: javanix-portal/internal-ci/.github/workflows/bump-consumers.yml@v1
+    with:
+      component: ${{ matrix.chart.name }}
+      version: ${{ matrix.chart.version }}
+      app-id: ${{ vars.RELEASE_APP_ID }}
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
