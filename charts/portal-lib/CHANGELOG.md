@@ -7,6 +7,10 @@ repository as `oci://ghcr.io/davydov-vyacheslav/charts/portal-lib`). Newest firs
 
 ## [Unreleased]
 
+## [0.3.5] (2026-12-11)
+
+- No changes were recorded for this release.
+
 ## [0.3.4] (2026-12-11)
 
 - No changes were recorded for this release.
