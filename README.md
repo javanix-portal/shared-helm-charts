@@ -1,8 +1,7 @@
 # shared-helm-charts
 
 Helm charts shared by the portal's repositories, one folder per chart in `charts/`, published to GHCR as OCI charts
-(`oci://ghcr.io/javanix-portal/charts/<chart>`, public, no login to pull). Moved out of the `infrastructure` repository on
-2026-12-05 (history kept).
+(`oci://ghcr.io/javanix-portal/charts/<chart>`, public, no login to pull).
 
 | Chart | Type | Purpose |
 |---|---|---|
@@ -11,12 +10,9 @@ Helm charts shared by the portal's repositories, one folder per chart in `charts
 The CloudNativePG cluster chart (`charts/postgres`) is part of the platform and stays in the infrastructure repository. A chart
 that several repositories use belongs here; a chart of one app belongs in that app's repository (`deploy/chart`).
 
-## Versioning and release
+## Release
 
-`version` in a chart's `Chart.yaml` is the only place its version lives, and the Release button changes it, not you. Write the notes
-of a change under `## [Unreleased]` of the chart's CHANGELOG.md; to release, run Actions > `release` (the chart and `patch`/`minor`/`major`):
-it opens a pull request that sets `version`, turns Unreleased into the entry and updates the example below. Merging it releases: the
-workflow `publish` pushes the chart whose version is not in the registry yet and creates the tag and the GitHub Release. Details, setup and the upgrade order: [docs/publishing.md](docs/publishing.md).
+Use the [publishing guide](docs/publishing.md). Chart.yaml owns each chart's version; changelogs own release history.
 
 ## Use
 
@@ -28,13 +24,11 @@ dependencies:
     repository: oci://ghcr.io/javanix-portal/charts
 ```
 
-Then `helm dependency update <chart>` and commit `Chart.lock`. The apps today: `service-idp`, `service-skills`, `service-pinmap`,
-`service-rwx`.
+Then run helm dependency update <chart> and commit Chart.lock.
 
 ## Add a chart
 
-Create `charts/<name>/` with its own `Chart.yaml`, README and CHANGELOG.md. CI lints it and the publish workflow picks it up
-without any change to the workflows.
+Create `charts/<name>/` with its own `Chart.yaml`, README and CHANGELOG.md. Register its release component in .github/release.json and the Release button choices; validate it with the existing chart CI.
 
 ## License
 
